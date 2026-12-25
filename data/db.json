@@ -1,0 +1,143 @@
+{
+  "users": [
+    {
+      "id": "user-clara",
+      "name": "Clara Bennett",
+      "email": "clara@example.com",
+      "role": "customer",
+      "neighborhood": "Maplewood Ave",
+      "passwordHash": "bc0ca45c5582e13da7589d45267cdf80:198e14e0be323bd46503c149e91d73b08cac90f9fa1470df7e8158056ff61f215195ec6a3274a128b9d28c620daedab3f168f48f5aa7826a1dc52b1aa027a117",
+      "createdAt": 1797962124293
+    },
+    {
+      "id": "user-alder",
+      "name": "Alder & Thread Tailors",
+      "email": "alder@example.com",
+      "role": "shop",
+      "neighborhood": "Maplewood Ave",
+      "passwordHash": "0bbfebfdbf003026f6c4c0989b917f9f:5fbdbab92b74b58300798e471190f81f18531ac964d3a4102810154ca2fe6ec5ac7648e2895be8c3ee6c70f60643317a2e56541c1f2b097c254fe98dd3561383",
+      "createdAt": 1797962124293
+    },
+    {
+      "id": "user-cobbler",
+      "name": "Cobbler's Bench",
+      "email": "cobbler@example.com",
+      "role": "shop",
+      "neighborhood": "Cedar Street",
+      "passwordHash": "bfef12a25a74c29da1e5fbd1d9ad705e:fdb41959793d421fc0ac02523f0898cd88142e9b8aa80caa3bec9e01741dbce10dce69da4044379f1065483602f57c5d3577cbf652f8536c20b3cd02fc4ab2b1",
+      "createdAt": 1797962124293
+    }
+  ],
+  "sessions": {
+    "e0095cfcc5416bb9edde97e4d20157715bf64e56b438045c": "user-alder"
+  },
+  "requests": [
+    {
+      "id": "req-101",
+      "ownerId": "user-clara",
+      "title": "Wool overcoat sleeve lining tear",
+      "category": "Clothing",
+      "description": "Torn about 4 inches inside the left sleeve near the shoulder seam. Dark navy wool coat; would love a clean invisible mend or partial satin lining patch.",
+      "turnaround": "2–3 days",
+      "neighborhood": "Maplewood Ave",
+      "customer": "Clara Bennett",
+      "budget": "$30–$45",
+      "createdAt": 1798203324293,
+      "status": "Quoted",
+      "photo": null,
+      "quotes": [
+        {
+          "id": "q-201",
+          "shopId": "user-alder",
+          "shopName": "Alder & Thread Tailors",
+          "price": 38,
+          "completionDate": "2026-12-27",
+          "pickupWindow": "Thu–Sat, 10am–6pm",
+          "note": "Includes matching navy Bemberg lining patch and pressing.",
+          "accepted": false,
+          "createdAt": 1798210524293
+        },
+        {
+          "id": "q-202",
+          "shopId": "user-oakridge",
+          "shopName": "Oakridge Seamstress",
+          "price": 42,
+          "completionDate": "2026-12-26",
+          "pickupWindow": "Wed–Fri, 11am–5:30pm",
+          "note": "Can fit you in for express turnaround tomorrow afternoon.",
+          "accepted": false,
+          "createdAt": 1798214124293
+        }
+      ]
+    },
+    {
+      "id": "req-102",
+      "ownerId": "user-clara",
+      "title": "Goodyear-welt boot heel replacement",
+      "category": "Shoes",
+      "description": "Left leather heel cap is worn down close to the wooden stack. Right side still has a little life, so I'd like both tops replaced with rubber lugs.",
+      "turnaround": "Within 1 week",
+      "neighborhood": "Cedar Street",
+      "customer": "Marcus Hale",
+      "budget": "$45–$60",
+      "createdAt": 1798170924293,
+      "status": "Ready for Pickup",
+      "photo": null,
+      "quotes": [
+        {
+          "id": "q-203",
+          "shopId": "user-cobbler",
+          "shopName": "Cobbler's Bench",
+          "price": 48,
+          "completionDate": "2026-12-25",
+          "pickupWindow": "Today until 6:30pm · Sat 9am–3pm",
+          "note": "Vibram heel caps fitted, conditioned leather, and polished.",
+          "accepted": true,
+          "createdAt": 1798185324293
+        }
+      ]
+    },
+    {
+      "id": "req-103",
+      "ownerId": "user-clara",
+      "title": "Vintage brass table lamp rewiring",
+      "category": "Electronics",
+      "description": "Cloth-wrapped cord is frayed near the base plug and the rotary switch flickers. Hoping to replace with a warm braided linen cord and safe polarized plug.",
+      "turnaround": "Flexible",
+      "neighborhood": "Linden Park",
+      "customer": "Nadia Okafor",
+      "budget": "$50–$75",
+      "createdAt": 1798214124293,
+      "status": "Pending",
+      "photo": null,
+      "quotes": []
+    },
+    {
+      "id": "req-104",
+      "ownerId": "user-clara",
+      "title": "Crossbody tote strap clasp snapped",
+      "category": "Bags",
+      "description": "The antique brass swivel clasp on my everyday saddle-brown leather tote broke. Need a sturdy matching replacement riveted securely to the strap.",
+      "turnaround": "Same day (24h)",
+      "neighborhood": "Oakridge Blvd",
+      "customer": "Devon Park",
+      "budget": "$25–$35",
+      "createdAt": 1798188924293,
+      "status": "In Progress",
+      "photo": null,
+      "quotes": [
+        {
+          "id": "q-204",
+          "shopId": "user-marrow",
+          "shopName": "Marrow Leatherworks",
+          "price": 28,
+          "completionDate": "2026-12-26",
+          "pickupWindow": "Tomorrow, 1pm–5pm",
+          "note": "Have solid brass swivel clasps in stock and will hand-stitch the tab.",
+          "accepted": true,
+          "createdAt": 1798199724293
+        }
+      ]
+    }
+  ]
+}

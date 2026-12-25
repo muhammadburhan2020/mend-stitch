@@ -1,15 +1,6 @@
-const STORAGE_KEY = "mend_and_stitch_requests_v1";
-
+const TOKEN_KEY = "mend_and_stitch_token_v1";
 const STATUS_STEPS = ["Pending", "Quoted", "In Progress", "Ready for Pickup"];
 
-const TURNAROUND_RANK = {
-  "Same day (24h)": 1,
-  "2–3 days": 2,
-  "Within 1 week": 3,
-  "Flexible": 4,
-};
-
-// Warm editorial SVG illustrations as data URIs so sample cards look crisp offline
 function makeIllustration(bg, accent, label, iconSvg) {
   const svg = `
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
@@ -56,108 +47,35 @@ const CATEGORY_ART = {
   ),
 };
 
-const SEED_REQUESTS = [
-  {
-    id: "req-101",
-    title: "Wool overcoat sleeve lining tear",
-    category: "Clothing",
-    description:
-      "Torn about 4 inches inside the left sleeve near the shoulder seam. Dark navy wool coat; would love a clean invisible mend or partial satin lining patch.",
-    turnaround: "2–3 days",
-    neighborhood: "Maplewood Ave",
-    customer: "Clara Bennett",
-    budget: "$30–$45",
-    createdAt: Date.now() - 1000 * 60 * 60 * 5,
-    status: "Quoted",
-    photo: CATEGORY_ART.Clothing,
-    quotes: [
-      {
-        id: "q-201",
-        shopName: "Alder & Thread Tailors",
-        price: 38,
-        completionDate: offsetDate(2),
-        pickupWindow: "Thu–Sat, 10am–6pm",
-        note: "Includes matching navy Bemberg lining patch and pressing.",
-        accepted: false,
-      },
-      {
-        id: "q-202",
-        shopName: "Oakridge Seamstress",
-        price: 42,
-        completionDate: offsetDate(1),
-        pickupWindow: "Wed–Fri, 11am–5:30pm",
-        note: "Can fit you in for express turnaround tomorrow afternoon.",
-        accepted: false,
-      },
-    ],
-  },
-  {
-    id: "req-102",
-    title: "Goodyear-welt boot heel replacement",
-    category: "Shoes",
-    description:
-      "Left leather heel cap is worn down close to the wooden stack. Right side still has a little life, so I'd like both tops replaced with rubber lugs.",
-    turnaround: "Within 1 week",
-    neighborhood: "Cedar Street",
-    customer: "Marcus Hale",
-    budget: "$45–$60",
-    createdAt: Date.now() - 1000 * 60 * 60 * 14,
-    status: "Ready for Pickup",
-    photo: CATEGORY_ART.Shoes,
-    quotes: [
-      {
-        id: "q-203",
-        shopName: "Cobbler's Bench",
-        price: 48,
-        completionDate: offsetDate(0),
-        pickupWindow: "Today until 6:30pm · Sat 9am–3pm",
-        note: "Vibram heel caps fitted, conditioned leather, and polished.",
-        accepted: true,
-      },
-    ],
-  },
-  {
-    id: "req-103",
-    title: "Vintage brass table lamp rewiring",
-    category: "Electronics",
-    description:
-      "Cloth-wrapped cord is frayed near the base plug and the rotary switch flickers. Hoping to replace with a warm braided linen cord and safe polarized plug.",
-    turnaround: "Flexible",
-    neighborhood: "Linden Park",
-    customer: "Nadia Okafor",
-    budget: "$50–$75",
-    createdAt: Date.now() - 1000 * 60 * 60 * 2,
-    status: "Pending",
-    photo: CATEGORY_ART.Electronics,
-    quotes: [],
-  },
-  {
-    id: "req-104",
-    title: "Crossbody tote strap clasp snapped",
-    category: "Bags",
-    description:
-      "The antique brass swivel clasp on my everyday saddle-brown leather tote broke. Need a sturdy matching replacement riveted securely to the strap.",
-    turnaround: "Same day (24h)",
-    neighborhood: "Oakridge Blvd",
-    customer: "Devon Park",
-    budget: "$25–$35",
-    createdAt: Date.now() - 1000 * 60 * 60 * 9,
-    status: "In Progress",
-    photo: CATEGORY_ART.Bags,
-    quotes: [
-      {
-        id: "q-204",
-        shopName: "Marrow Leatherworks",
-        price: 28,
-        completionDate: offsetDate(1),
-        pickupWindow: "Tomorrow, 1pm–5pm",
-        note: "Have solid brass swivel clasps in stock and will hand-stitch the tab.",
-        accepted: true,
-      },
-    ],
-  },
-];
+// State
+const state = {
+  token: localStorage.getItem(TOKEN_KEY) || null,
+  user: null,
+  requests: [],
+  stats: { total: 0, quotes: 0, ready: 0 },
+  category: "All",
+  statusFilter: "All",
+  search: "",
+  sort: "newest",
+  uploadedPhotoData: null,
+  authMode: "login",
+};
 
+// API Helper
+async function apiFetch(path, options = {}) {
+  const headers = { "Content-Type": "application/json", ...(options.headers || {}) };
+  if (state.token) headers.Authorization = `Bearer ${state.token}`;
+  const res = await fetch(path, { ...options, headers });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const err = new Error(data.error || `Request failed (${res.status})`);
+    err.status = res.status;
+    throw err;
+  }
+  return data;
+}
+
+// Utilities
 function offsetDate(daysFromToday) {
   const d = new Date();
   d.setDate(d.getDate() + daysFromToday);
@@ -197,45 +115,18 @@ function statusClass(status) {
   }
 }
 
-// App State
-let state = {
-  requests: loadRequests(),
-  role: "customer", // "customer" | "shop"
-  category: "All",
-  statusFilter: "All",
-  search: "",
-  sort: "newest",
-  uploadedPhotoData: null,
-};
-
-function loadRequests() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length) return parsed;
-    }
-  } catch (e) {
-    console.warn("Could not load saved requests", e);
-  }
-  return structuredClone(SEED_REQUESTS);
-}
-
-function saveRequests() {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state.requests));
-  } catch (e) {
-    showToast("Note: Image was too large for local storage, saved for this session.");
-  }
-}
-
-// Elements
+// DOM Elements
 const requestFeed = document.getElementById("requestFeed");
 const emptyState = document.getElementById("emptyState");
 const feedCount = document.getElementById("feedCount");
 const statTotal = document.getElementById("statTotal");
 const statQuotes = document.getElementById("statQuotes");
 const statReady = document.getElementById("statReady");
+
+const authControls = document.getElementById("authControls");
+const userChip = document.getElementById("userChip");
+const userRoleBadge = document.getElementById("userRoleBadge");
+const userNameDisplay = document.getElementById("userNameDisplay");
 
 const postModal = document.getElementById("postModal");
 const postForm = document.getElementById("postForm");
@@ -250,6 +141,12 @@ const quoteForm = document.getElementById("quoteForm");
 const quoteRequestId = document.getElementById("quoteRequestId");
 const quoteTargetLabel = document.getElementById("quoteTargetLabel");
 
+const authModal = document.getElementById("authModal");
+const authForm = document.getElementById("authForm");
+const registerFields = document.getElementById("registerFields");
+const authError = document.getElementById("authError");
+const authSubmitBtn = document.getElementById("authSubmitBtn");
+
 const toastEl = document.getElementById("toast");
 let toastTimer = null;
 
@@ -257,60 +154,84 @@ function showToast(msg) {
   toastEl.textContent = msg;
   toastEl.classList.remove("hidden");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toastEl.classList.add("hidden"), 3000);
+  toastTimer = setTimeout(() => toastEl.classList.add("hidden"), 3200);
 }
 
-// Render
-function getFilteredRequests() {
-  const q = state.search.trim().toLowerCase();
-  return state.requests
-    .filter((item) => {
-      if (state.category !== "All" && item.category !== state.category) return false;
-      if (state.statusFilter !== "All" && item.status !== state.statusFilter) return false;
-      if (!q) return true;
-      const inQuotes = item.quotes.some(
-        (qt) =>
-          qt.shopName.toLowerCase().includes(q) ||
-          (qt.note || "").toLowerCase().includes(q)
-      );
-      return (
-        item.title.toLowerCase().includes(q) ||
-        item.description.toLowerCase().includes(q) ||
-        item.neighborhood.toLowerCase().includes(q) ||
-        item.category.toLowerCase().includes(q) ||
-        inQuotes
-      );
-    })
-    .sort((a, b) => {
-      if (state.sort === "urgent") {
-        return (TURNAROUND_RANK[a.turnaround] || 9) - (TURNAROUND_RANK[b.turnaround] || 9);
-      }
-      if (state.sort === "quotes") {
-        return b.quotes.length - a.quotes.length;
-      }
-      return b.createdAt - a.createdAt;
-    });
+// Auth UI
+function renderAuth() {
+  if (state.user) {
+    authControls.classList.add("hidden");
+    userChip.classList.remove("hidden");
+    userRoleBadge.textContent = state.user.role === "shop" ? "Local Shop" : "Customer";
+    userNameDisplay.textContent = state.user.name;
+  } else {
+    authControls.classList.remove("hidden");
+    userChip.classList.add("hidden");
+  }
 }
 
-function renderStats() {
-  statTotal.textContent = state.requests.length;
-  statQuotes.textContent = state.requests.reduce((sum, r) => sum + r.quotes.length, 0);
-  statReady.textContent = state.requests.filter((r) => r.status === "Ready for Pickup").length;
+function openAuthModal(message) {
+  authError.classList.add("hidden");
+  if (message) {
+    authError.textContent = message;
+    authError.classList.remove("hidden");
+  }
+  authModal.classList.remove("hidden");
+}
+
+function closeAuthModal() {
+  authModal.classList.add("hidden");
+  authForm.reset();
+  authError.classList.add("hidden");
+}
+
+async function restoreSession() {
+  if (!state.token) {
+    renderAuth();
+    return;
+  }
+  try {
+    const data = await apiFetch("/api/auth/me");
+    state.user = data.user;
+  } catch {
+    state.token = null;
+    state.user = null;
+    localStorage.removeItem(TOKEN_KEY);
+  }
+  renderAuth();
+}
+
+// Load & Render Feed from Server
+async function loadFeed() {
+  const params = new URLSearchParams({
+    category: state.category,
+    status: state.statusFilter,
+    search: state.search,
+    sort: state.sort,
+  });
+  try {
+    const data = await apiFetch(`/api/requests?${params.toString()}`);
+    state.requests = data.requests || [];
+    state.stats = data.stats || { total: 0, quotes: 0, ready: 0 };
+    render();
+  } catch (err) {
+    showToast(`Could not load feed: ${err.message}`);
+  }
 }
 
 function render() {
-  renderStats();
-  const list = getFilteredRequests();
-  feedCount.textContent = `Showing ${list.length} ${list.length === 1 ? "request" : "requests"}`;
+  statTotal.textContent = state.stats.total;
+  statQuotes.textContent = state.stats.quotes;
+  statReady.textContent = state.stats.ready;
+  feedCount.textContent = `Showing ${state.requests.length} ${state.requests.length === 1 ? "request" : "requests"}`;
 
-  if (list.length === 0) {
+  if (state.requests.length === 0) {
     requestFeed.innerHTML = "";
     emptyState.classList.remove("hidden");
     return;
   }
-
   emptyState.classList.add("hidden");
-  requestFeed.innerHTML = list.map(renderCard).join("");
+  requestFeed.innerHTML = state.requests.map(renderCard).join("");
 }
 
 function renderCard(req) {
@@ -323,8 +244,7 @@ function renderCard(req) {
       <button type="button" class="tracker-step ${cls}" data-action="set-status" data-id="${req.id}" data-status="${step}" title="Set status to ${step}">
         <span class="tracker-dot"></span>
         <span class="tracker-step-name">${step}</span>
-      </button>
-    `;
+      </button>`;
   }).join("");
 
   const quotesHtml =
@@ -357,7 +277,7 @@ function renderCard(req) {
         </div>`;
 
   const nextStatus = currentIdx < STATUS_STEPS.length - 1 ? STATUS_STEPS[currentIdx + 1] : null;
-  const replyBtnClass = state.role === "shop" ? "btn btn-sm btn-primary" : "btn btn-sm btn-secondary";
+  const replyBtnClass = state.user?.role === "shop" ? "btn btn-sm btn-primary" : "btn btn-sm btn-secondary";
 
   return `
     <article class="request-card">
@@ -372,10 +292,8 @@ function renderCard(req) {
             <span class="status-pill ${statusClass(req.status)}">${escapeHtml(req.status)}</span>
             <span class="turnaround-tag">Target: ${escapeHtml(req.turnaround)}</span>
           </div>
-
           <h4 class="card-title">${escapeHtml(req.title)}</h4>
           <p class="card-desc">${escapeHtml(req.description)}</p>
-
           <div class="card-footer-meta">
             <span>${escapeHtml(req.customer)} · ${escapeHtml(req.neighborhood)}</span>
             ${req.budget ? `<span>Budget: ${escapeHtml(req.budget)}</span>` : ""}
@@ -411,43 +329,122 @@ function renderCard(req) {
   `;
 }
 
-// Event Wiring
-document.querySelectorAll(".role-btn").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    document.querySelectorAll(".role-btn").forEach((b) => b.classList.remove("active"));
-    btn.classList.add("active");
-    state.role = btn.dataset.role;
-    showToast(
-      state.role === "shop"
-        ? "Shop view active — Reply buttons highlighted."
-        : "Customer view active."
-    );
-    render();
+// Event Listeners
+document.getElementById("openAuthModalBtn").addEventListener("click", () => openAuthModal());
+document.getElementById("closeAuthModalBtn").addEventListener("click", closeAuthModal);
+document.getElementById("cancelAuthBtn").addEventListener("click", closeAuthModal);
+authModal.addEventListener("click", (e) => {
+  if (e.target === authModal) closeAuthModal();
+});
+
+document.querySelectorAll(".auth-tab").forEach((tab) => {
+  tab.addEventListener("click", () => {
+    document.querySelectorAll(".auth-tab").forEach((t) => t.classList.remove("active"));
+    tab.classList.add("active");
+    state.authMode = tab.dataset.authTab;
+    const isReg = state.authMode === "register";
+    registerFields.classList.toggle("hidden", !isReg);
+    authSubmitBtn.textContent = isReg ? "Create Account" : "Sign In";
+    authError.classList.add("hidden");
   });
 });
 
+document.querySelectorAll("[data-demo-email]").forEach((btn) => {
+  btn.addEventListener("click", async () => {
+    try {
+      const data = await apiFetch("/api/auth/login", {
+        method: "POST",
+        body: JSON.stringify({ email: btn.dataset.demoEmail, password: "demo123" }),
+      });
+      state.token = data.token;
+      state.user = data.user;
+      localStorage.setItem(TOKEN_KEY, data.token);
+      renderAuth();
+      closeAuthModal();
+      render();
+      showToast(`Signed in as ${data.user.name} (${data.user.role}).`);
+    } catch (err) {
+      authError.textContent = err.message;
+      authError.classList.remove("hidden");
+    }
+  });
+});
+
+authForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  authError.classList.add("hidden");
+  const email = document.getElementById("authEmail").value.trim();
+  const password = document.getElementById("authPassword").value;
+
+  try {
+    let data;
+    if (state.authMode === "register") {
+      data = await apiFetch("/api/auth/register", {
+        method: "POST",
+        body: JSON.stringify({
+          name: document.getElementById("authName").value.trim(),
+          role: document.getElementById("authRole").value,
+          neighborhood: document.getElementById("authNeighborhood").value.trim(),
+          email,
+          password,
+        }),
+      });
+    } else {
+      data = await apiFetch("/api/auth/login", {
+        method: "POST",
+        body: JSON.stringify({ email, password }),
+      });
+    }
+    state.token = data.token;
+    state.user = data.user;
+    localStorage.setItem(TOKEN_KEY, data.token);
+    renderAuth();
+    closeAuthModal();
+    render();
+    showToast(`Welcome, ${data.user.name}!`);
+  } catch (err) {
+    authError.textContent = err.message;
+    authError.classList.remove("hidden");
+  }
+});
+
+document.getElementById("logoutBtn").addEventListener("click", async () => {
+  try {
+    await apiFetch("/api/auth/logout", { method: "POST" });
+  } catch {}
+  state.token = null;
+  state.user = null;
+  localStorage.removeItem(TOKEN_KEY);
+  renderAuth();
+  render();
+  showToast("Signed out.");
+});
+
+// Filters
 document.getElementById("categoryChips").addEventListener("click", (e) => {
   const chip = e.target.closest(".chip");
   if (!chip) return;
   document.querySelectorAll("#categoryChips .chip").forEach((c) => c.classList.remove("active"));
   chip.classList.add("active");
   state.category = chip.dataset.category;
-  render();
+  loadFeed();
 });
 
+let searchTimer = null;
 document.getElementById("searchInput").addEventListener("input", (e) => {
   state.search = e.target.value;
-  render();
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(loadFeed, 180);
 });
 
 document.getElementById("statusFilter").addEventListener("change", (e) => {
   state.statusFilter = e.target.value;
-  render();
+  loadFeed();
 });
 
 document.getElementById("sortSelect").addEventListener("change", (e) => {
   state.sort = e.target.value;
-  render();
+  loadFeed();
 });
 
 document.getElementById("resetFiltersBtn").addEventListener("click", () => {
@@ -459,18 +456,17 @@ document.getElementById("resetFiltersBtn").addEventListener("click", () => {
   document.querySelectorAll("#categoryChips .chip").forEach((c) => {
     c.classList.toggle("active", c.dataset.category === "All");
   });
-  render();
+  loadFeed();
 });
 
-document.getElementById("resetDemoBtn").addEventListener("click", () => {
-  state.requests = structuredClone(SEED_REQUESTS);
-  saveRequests();
-  render();
-  showToast("Sample neighborhood requests restored.");
+document.getElementById("resetDemoBtn").addEventListener("click", async () => {
+  await apiFetch("/api/reset", { method: "POST" });
+  await loadFeed();
+  showToast("Sample neighborhood requests restored on the server.");
 });
 
-// Delegated Feed Actions
-requestFeed.addEventListener("click", (e) => {
+// Feed Actions
+requestFeed.addEventListener("click", async (e) => {
   const actionBtn = e.target.closest("[data-action]");
   if (!actionBtn) return;
 
@@ -478,32 +474,57 @@ requestFeed.addEventListener("click", (e) => {
   const req = state.requests.find((r) => r.id === id);
   if (!req) return;
 
+  if (!state.user) {
+    openAuthModal("Please sign in to perform this action.");
+    return;
+  }
+
   if (action === "set-status") {
-    req.status = actionBtn.dataset.status;
-    saveRequests();
-    render();
-    showToast(`Status updated to "${req.status}".`);
+    try {
+      await apiFetch(`/api/requests/${id}/status`, {
+        method: "PATCH",
+        body: JSON.stringify({ status: actionBtn.dataset.status }),
+      });
+      await loadFeed();
+      showToast(`Status updated to "${actionBtn.dataset.status}".`);
+    } catch (err) {
+      showToast(err.message);
+    }
   }
 
   if (action === "accept-quote") {
-    const qId = actionBtn.dataset.quoteId;
-    req.quotes.forEach((q) => (q.accepted = q.id === qId));
-    req.status = "In Progress";
-    saveRequests();
-    render();
-    showToast("Quote accepted! Status moved to In Progress.");
+    try {
+      await apiFetch(`/api/requests/${id}/quotes/${actionBtn.dataset.quoteId}/accept`, {
+        method: "POST",
+      });
+      await loadFeed();
+      showToast("Quote accepted! Status moved to In Progress.");
+    } catch (err) {
+      showToast(err.message);
+    }
   }
 
   if (action === "open-quote") {
+    if (state.user.role !== "shop") {
+      showToast("Sign in as a Local Shop (e.g. alder@example.com) to send quotes.");
+      return;
+    }
     quoteRequestId.value = req.id;
     quoteTargetLabel.textContent = `Replying to "${req.title}"`;
+    document.getElementById("shopName").value = state.user.name;
     document.getElementById("quoteDate").value = offsetDate(2);
     quoteModal.classList.remove("hidden");
   }
 });
 
-// Post Modal Controls
+// Post Modal
 function openPostModal() {
+  if (!state.user) {
+    openAuthModal("Please sign in to post a repair request.");
+    return;
+  }
+  document.getElementById("reqCustomer").value = state.user.name;
+  document.getElementById("reqNeighborhood").value = state.user.neighborhood || "";
   postModal.classList.remove("hidden");
 }
 function closePostModal() {
@@ -516,28 +537,22 @@ postModal.addEventListener("click", (e) => {
   if (e.target === postModal) closePostModal();
 });
 
-// Photo Upload / Drag & Drop
+// Photo Upload
 dropzone.addEventListener("click", (e) => {
   if (e.target.id === "removePhotoBtn") return;
   photoInput.click();
 });
-
 dropzone.addEventListener("dragover", (e) => {
   e.preventDefault();
   dropzone.classList.add("dragover");
 });
-
-dropzone.addEventListener("dragleave", () => {
-  dropzone.classList.remove("dragover");
-});
-
+dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
 dropzone.addEventListener("drop", (e) => {
   e.preventDefault();
   dropzone.classList.remove("dragover");
   const file = e.dataTransfer.files[0];
   if (file) handlePhotoFile(file);
 });
-
 photoInput.addEventListener("change", () => {
   const file = photoInput.files[0];
   if (file) handlePhotoFile(file);
@@ -567,37 +582,35 @@ document.getElementById("removePhotoBtn").addEventListener("click", (e) => {
   dropzonePrompt.classList.remove("hidden");
 });
 
-// Publish New Request
-postForm.addEventListener("submit", (e) => {
+postForm.addEventListener("submit", async (e) => {
   e.preventDefault();
-  const category = document.getElementById("reqCategory").value;
-  const newRequest = {
-    id: `req-${Date.now()}`,
-    title: document.getElementById("reqTitle").value.trim(),
-    category,
-    description: document.getElementById("reqDescription").value.trim(),
-    turnaround: document.getElementById("reqTurnaround").value,
-    neighborhood: document.getElementById("reqNeighborhood").value.trim(),
-    customer: document.getElementById("reqCustomer").value.trim(),
-    budget: document.getElementById("reqBudget").value.trim(),
-    createdAt: Date.now(),
-    status: "Pending",
-    photo: state.uploadedPhotoData || CATEGORY_ART[category] || CATEGORY_ART.Clothing,
-    quotes: [],
-  };
-
-  state.requests.unshift(newRequest);
-  saveRequests();
-  postForm.reset();
-  state.uploadedPhotoData = null;
-  photoPreviewWrap.classList.add("hidden");
-  dropzonePrompt.classList.remove("hidden");
-  closePostModal();
-  render();
-  showToast("Your repair request is now live for nearby shops!");
+  try {
+    await apiFetch("/api/requests", {
+      method: "POST",
+      body: JSON.stringify({
+        title: document.getElementById("reqTitle").value.trim(),
+        category: document.getElementById("reqCategory").value,
+        description: document.getElementById("reqDescription").value.trim(),
+        turnaround: document.getElementById("reqTurnaround").value,
+        neighborhood: document.getElementById("reqNeighborhood").value.trim(),
+        customer: document.getElementById("reqCustomer").value.trim(),
+        budget: document.getElementById("reqBudget").value.trim(),
+        photo: state.uploadedPhotoData,
+      }),
+    });
+    postForm.reset();
+    state.uploadedPhotoData = null;
+    photoPreviewWrap.classList.add("hidden");
+    dropzonePrompt.classList.remove("hidden");
+    closePostModal();
+    await loadFeed();
+    showToast("Your repair request is now live!");
+  } catch (err) {
+    showToast(err.message);
+  }
 });
 
-// Quote Modal Controls
+// Quote Modal
 function closeQuoteModal() {
   quoteModal.classList.add("hidden");
   quoteForm.reset();
@@ -608,30 +621,29 @@ quoteModal.addEventListener("click", (e) => {
   if (e.target === quoteModal) closeQuoteModal();
 });
 
-quoteForm.addEventListener("submit", (e) => {
+quoteForm.addEventListener("submit", async (e) => {
   e.preventDefault();
-  const req = state.requests.find((r) => r.id === quoteRequestId.value);
-  if (!req) return;
-
-  req.quotes.push({
-    id: `q-${Date.now()}`,
-    shopName: document.getElementById("shopName").value.trim(),
-    price: Number(document.getElementById("quotePrice").value),
-    completionDate: document.getElementById("quoteDate").value,
-    pickupWindow: document.getElementById("quotePickup").value.trim(),
-    note: document.getElementById("quoteNote").value.trim(),
-    accepted: false,
-  });
-
-  if (req.status === "Pending") {
-    req.status = "Quoted";
+  try {
+    await apiFetch(`/api/requests/${quoteRequestId.value}/quotes`, {
+      method: "POST",
+      body: JSON.stringify({
+        shopName: document.getElementById("shopName").value.trim(),
+        price: Number(document.getElementById("quotePrice").value),
+        completionDate: document.getElementById("quoteDate").value,
+        pickupWindow: document.getElementById("quotePickup").value.trim(),
+        note: document.getElementById("quoteNote").value.trim(),
+      }),
+    });
+    closeQuoteModal();
+    await loadFeed();
+    showToast("Quote posted to the request.");
+  } catch (err) {
+    showToast(err.message);
   }
-
-  saveRequests();
-  closeQuoteModal();
-  render();
-  showToast("Quote posted to the request.");
 });
 
-// Initial render
-render();
+// Boot
+(async function init() {
+  await restoreSession();
+  await loadFeed();
+})();
