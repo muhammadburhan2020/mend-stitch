@@ -2,6 +2,7 @@
   "version": 2,
   "outputDirectory": ".",
   "rewrites": [
-    { "source": "/((?!styles\\.css|app\\.js|uploads/|api/).*)", "destination": "/index.html" }
+    { "source": "/api/(.*)", "destination": "/api/index.js" },
+    { "source": "/((?!styles\\.css|app\\.js|api/).*)", "destination": "/index.html" }
   ]
 }
