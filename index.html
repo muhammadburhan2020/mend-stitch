@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mend &amp; Stitch — Neighborhood Repair &amp; Tailoring Board</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M6 22L22 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            <path d="M18.5 5.5C19.88 4.12 22.12 4.12 23.5 5.5C24.88 6.88 24.88 9.12 23.5 10.5L21 13L16 8L18.5 5.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+            <path d="M7.5 14C6 16 5.5 18.5 6 22C9.5 22.5 12 22 14 20.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="2.5 2.5"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">Mend &amp; Stitch</h1>
+          <p class="brand-subtitle">Neighborhood Repair &amp; Tailoring Board</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div class="role-switch" role="group" aria-label="View mode">
+          <button type="button" class="role-btn active" data-role="customer">Customer</button>
+          <button type="button" class="role-btn" data-role="shop">Local Shop</button>
+        </div>
+        <button type="button" class="btn btn-primary" id="openPostModalBtn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          Post a Repair
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Hero / Live Intro -->
+    <section class="hero-strip">
+      <div class="hero-copy">
+        <div class="live-pill">
+          <span class="live-dot" aria-hidden="true"></span>
+          <span>Live in Maplewood &amp; Oakridge · 6 workshops active</span>
+        </div>
+        <h2 class="hero-heading">Give well-loved things a second season.</h2>
+        <p class="hero-text">
+          Post a photo of a torn coat, scuffed boot, worn leather bag, or faulty lamp.
+          Local tailors, cobblers, and repair benches reply directly with honest quotes,
+          completion dates, and easy pickup windows.
+        </p>
+      </div>
+
+      <div class="stats-grid" aria-label="Board summary">
+        <div class="stat-card">
+          <span class="stat-value" id="statTotal">0</span>
+          <span class="stat-label">Active Requests</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-value" id="statQuotes">0</span>
+          <span class="stat-label">Shop Quotes</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-value stat-accent" id="statReady">0</span>
+          <span class="stat-label">Ready for Pickup</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-value">~2h</span>
+          <span class="stat-label">Avg. First Quote</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Controls: Categories, Search, Status -->
+    <section class="controls-bar" aria-label="Filter requests">
+      <div class="category-chips" id="categoryChips">
+        <button type="button" class="chip active" data-category="All">All items</button>
+        <button type="button" class="chip" data-category="Clothing">Clothing</button>
+        <button type="button" class="chip" data-category="Shoes">Shoes</button>
+        <button type="button" class="chip" data-category="Bags">Bags</button>
+        <button type="button" class="chip" data-category="Electronics">Electronics</button>
+        <button type="button" class="chip" data-category="Home Goods">Home Goods</button>
+      </div>
+
+      <div class="filter-row">
+        <div class="search-wrap">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input type="search" id="searchInput" placeholder="Search items, repairs, or shops…" aria-label="Search requests" />
+        </div>
+
+        <select id="statusFilter" class="select-control" aria-label="Filter by status">
+          <option value="All">All statuses</option>
+          <option value="Pending">Pending</option>
+          <option value="Quoted">Quoted</option>
+          <option value="In Progress">In Progress</option>
+          <option value="Ready for Pickup">Ready for Pickup</option>
+        </select>
+
+        <select id="sortSelect" class="select-control" aria-label="Sort requests">
+          <option value="newest">Newest first</option>
+          <option value="urgent">Fastest turnaround</option>
+          <option value="quotes">Most quotes</option>
+        </select>
+      </div>
+    </section>
+
+    <!-- Live Local Request Feed -->
+    <section class="feed-section">
+      <div class="feed-header">
+        <h3 class="section-heading">Local Request Feed</h3>
+        <span class="feed-count" id="feedCount">Showing 0 requests</span>
+      </div>
+
+      <div id="requestFeed" class="request-grid" aria-live="polite"></div>
+
+      <div id="emptyState" class="empty-state hidden">
+        <p class="empty-title">No repair requests match your filters.</p>
+        <p class="empty-subtitle">Try clearing your search or posting a new request for local shops to quote.</p>
+        <button type="button" class="btn btn-secondary" id="resetFiltersBtn">Reset filters</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p><strong>Mend &amp; Stitch</strong> — Built for neighborhood craftspeople and mindful repairs.</p>
+      <button type="button" class="text-link" id="resetDemoBtn">Reset sample data</button>
+    </div>
+  </footer>
+
+  <!-- Modal: Post a New Repair Request -->
+  <div class="modal-backdrop hidden" id="postModal" role="dialog" aria-modal="true" aria-labelledby="postModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="postModalTitle" class="modal-title">Post a Repair Request</h2>
+          <p class="modal-subtitle">Share a photo and details so nearby shops can send accurate quotes.</p>
+        </div>
+        <button type="button" class="icon-btn" id="closePostModalBtn" aria-label="Close modal">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="postForm" class="modal-form">
+        <div class="form-group">
+          <label for="photoInput">Photo of item or damage</label>
+          <div class="dropzone" id="dropzone">
+            <input type="file" id="photoInput" accept="image/*" hidden />
+            <div id="dropzonePrompt" class="dropzone-prompt">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="m21 15-4.5-4.5L7 19"/></svg>
+              <span><strong>Click to upload</strong> or drag and drop a photo</span>
+              <small>PNG, JPG or WEBP (stored locally in your browser)</small>
+            </div>
+            <div id="photoPreviewWrap" class="photo-preview-wrap hidden">
+              <img id="photoPreview" src="" alt="Uploaded item preview" />
+              <button type="button" class="btn btn-sm btn-secondary" id="removePhotoBtn">Remove photo</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="reqTitle">Item &amp; repair needed *</label>
+            <input type="text" id="reqTitle" required placeholder="e.g. Wool coat lining tear" />
+          </div>
+          <div class="form-group">
+            <label for="reqCategory">Category *</label>
+            <select id="reqCategory" required>
+              <option value="Clothing">Clothing</option>
+              <option value="Shoes">Shoes</option>
+              <option value="Bags">Bags</option>
+              <option value="Electronics">Electronics</option>
+              <option value="Home Goods">Home Goods</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="reqDescription">Details &amp; condition *</label>
+          <textarea id="reqDescription" rows="3" required placeholder="Describe the damage, fabric/material, size, or specific alteration you need…"></textarea>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="reqTurnaround">Preferred turnaround *</label>
+            <select id="reqTurnaround" required>
+              <option value="Same day (24h)">Same day (24h)</option>
+              <option value="2–3 days" selected>2–3 days</option>
+              <option value="Within 1 week">Within 1 week</option>
+              <option value="Flexible">Flexible</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="reqNeighborhood">Neighborhood / street *</label>
+            <input type="text" id="reqNeighborhood" required placeholder="e.g. Maplewood Ave" />
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="reqCustomer">Your name *</label>
+            <input type="text" id="reqCustomer" required placeholder="e.g. Clara Bennett" />
+          </div>
+          <div class="form-group">
+            <label for="reqBudget">Target budget (optional)</label>
+            <input type="text" id="reqBudget" placeholder="e.g. $25–$40" />
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="cancelPostBtn">Cancel</button>
+          <button type="submit" class="btn btn-primary">Publish Request</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Reply with Shop Quote -->
+  <div class="modal-backdrop hidden" id="quoteModal" role="dialog" aria-modal="true" aria-labelledby="quoteModalTitle">
+    <div class="modal-card modal-card-sm">
+      <div class="modal-header">
+        <div>
+          <h2 id="quoteModalTitle" class="modal-title">Send a Shop Quote</h2>
+          <p class="modal-subtitle" id="quoteTargetLabel">Replying to request</p>
+        </div>
+        <button type="button" class="icon-btn" id="closeQuoteModalBtn" aria-label="Close modal">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="quoteForm" class="modal-form">
+        <input type="hidden" id="quoteRequestId" />
+
+        <div class="form-group">
+          <label for="shopName">Shop / atelier name *</label>
+          <input type="text" id="shopName" list="shopSuggestions" required placeholder="e.g. Alder &amp; Thread Tailors" />
+          <datalist id="shopSuggestions">
+            <option value="Alder &amp; Thread Tailors"></option>
+            <option value="Cobbler's Bench"></option>
+            <option value="Marrow Leatherworks"></option>
+            <option value="Circuit &amp; Solder"></option>
+            <option value="Oakridge Seamstress"></option>
+          </datalist>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="quotePrice">Price quote ($) *</label>
+            <input type="number" id="quotePrice" min="1" step="1" required placeholder="45" />
+          </div>
+          <div class="form-group">
+            <label for="quoteDate">Est. completion date *</label>
+            <input type="date" id="quoteDate" required />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="quotePickup">Pickup window *</label>
+          <input type="text" id="quotePickup" required placeholder="e.g. Tue–Thu, 10am–6pm" />
+        </div>
+
+        <div class="form-group">
+          <label for="quoteNote">Craftsman note</label>
+          <textarea id="quoteNote" rows="2" placeholder="Materials included, drop-off tips, or warranty…"></textarea>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="cancelQuoteBtn">Cancel</button>
+          <button type="submit" class="btn btn-primary">Post Quote</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
