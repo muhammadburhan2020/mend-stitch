@@ -58,7 +58,7 @@ function readBody(req, limitBytes = 10 * 1024 * 1024) {
   });
 }
 
-function getAuthUser(req) {
+async function getAuthUser(req) {
   const authHeader = req.headers.authorization || "";
   if (!authHeader.startsWith("Bearer ")) return null;
   return store.getUserBySession(authHeader.slice(7).trim());
@@ -75,12 +75,10 @@ function savePhotoDataUrl(dataUrl) {
 }
 
 async function handleApi(req, res, pathname, searchParams) {
-  // --- HEALTH ---
   if (pathname === "/api/health" && req.method === "GET") {
-    return sendJson(res, 200, store.getHealth());
+    return sendJson(res, 200, await store.getHealth());
   }
 
-  // --- AUTH ---
   if (pathname === "/api/auth/register" && req.method === "POST") {
     const body = await readBody(req);
     const name = String(body.name || "").trim();
@@ -92,12 +90,12 @@ async function handleApi(req, res, pathname, searchParams) {
     if (!name || !email || password.length < 4) {
       return sendJson(res, 400, { error: "Name, email, and password (4+ chars) are required." });
     }
-    if (store.findUserByEmail(email)) {
+    if (await store.findUserByEmail(email)) {
       return sendJson(res, 409, { error: "An account with this email already exists." });
     }
 
-    const user = store.createUser({ name, email, role, neighborhood, password });
-    const token = store.createSession(user.id);
+    const user = await store.createUser({ name, email, role, neighborhood, password });
+    const token = await store.createSession(user.id);
     return sendJson(res, 201, { token, user });
   }
 
@@ -105,18 +103,18 @@ async function handleApi(req, res, pathname, searchParams) {
     const body = await readBody(req);
     const email = String(body.email || "").trim().toLowerCase();
     const password = String(body.password || "");
-    const row = store.findUserByEmail(email);
+    const row = await store.findUserByEmail(email);
     if (!row || !store.verifyPassword(password, row.password_hash)) {
       return sendJson(res, 401, { error: "Invalid email or password." });
     }
-    const token = store.createSession(row.id);
+    const token = await store.createSession(row.id);
     const user = {
       id: row.id,
       name: row.name,
       email: row.email,
       role: row.role,
       neighborhood: row.neighborhood,
-      createdAt: row.created_at,
+      createdAt: Number(row.created_at),
     };
     return sendJson(res, 200, { token, user });
   }
@@ -124,20 +122,19 @@ async function handleApi(req, res, pathname, searchParams) {
   if (pathname === "/api/auth/logout" && req.method === "POST") {
     const authHeader = req.headers.authorization || "";
     if (authHeader.startsWith("Bearer ")) {
-      store.deleteSession(authHeader.slice(7).trim());
+      await store.deleteSession(authHeader.slice(7).trim());
     }
     return sendJson(res, 200, { ok: true });
   }
 
   if (pathname === "/api/auth/me" && req.method === "GET") {
-    const user = getAuthUser(req);
+    const user = await getAuthUser(req);
     if (!user) return sendJson(res, 401, { error: "Not authenticated" });
     return sendJson(res, 200, { user });
   }
 
-  // --- REQUESTS ---
   if (pathname === "/api/requests" && req.method === "GET") {
-    const data = store.listRequests({
+    const data = await store.listRequests({
       category: searchParams.get("category") || "All",
       status: searchParams.get("status") || "All",
       search: searchParams.get("search") || "",
@@ -147,7 +144,7 @@ async function handleApi(req, res, pathname, searchParams) {
   }
 
   if (pathname === "/api/requests" && req.method === "POST") {
-    const user = getAuthUser(req);
+    const user = await getAuthUser(req);
     if (!user) return sendJson(res, 401, { error: "Please sign in to post a repair request." });
 
     const body = await readBody(req);
@@ -164,7 +161,7 @@ async function handleApi(req, res, pathname, searchParams) {
     }
 
     const photo = savePhotoDataUrl(body.photo);
-    const request = store.createRequest({
+    const request = await store.createRequest({
       ownerId: user.id,
       title,
       category,
@@ -180,21 +177,21 @@ async function handleApi(req, res, pathname, searchParams) {
 
   const statusMatch = pathname.match(/^\/api\/requests\/([^/]+)\/status$/);
   if (statusMatch && req.method === "PATCH") {
-    const user = getAuthUser(req);
+    const user = await getAuthUser(req);
     if (!user) return sendJson(res, 401, { error: "Please sign in to update status." });
 
     const body = await readBody(req);
     if (!STATUS_STEPS.includes(body.status)) {
       return sendJson(res, 400, { error: "Invalid status value." });
     }
-    const updated = store.updateRequestStatus(statusMatch[1], body.status);
+    const updated = await store.updateRequestStatus(statusMatch[1], body.status);
     if (!updated) return sendJson(res, 404, { error: "Request not found." });
     return sendJson(res, 200, { request: updated });
   }
 
   const quoteMatch = pathname.match(/^\/api\/requests\/([^/]+)\/quotes$/);
   if (quoteMatch && req.method === "POST") {
-    const user = getAuthUser(req);
+    const user = await getAuthUser(req);
     if (!user) return sendJson(res, 401, { error: "Please sign in as a local shop to reply with a quote." });
     if (user.role !== "shop") {
       return sendJson(res, 403, { error: "Only local shop accounts can submit price quotes." });
@@ -211,7 +208,7 @@ async function handleApi(req, res, pathname, searchParams) {
       return sendJson(res, 400, { error: "Shop name, valid price, completion date, and pickup window are required." });
     }
 
-    const result = store.addQuote({
+    const result = await store.addQuote({
       requestId: quoteMatch[1],
       shopId: user.id,
       shopName,
@@ -226,29 +223,29 @@ async function handleApi(req, res, pathname, searchParams) {
 
   const acceptMatch = pathname.match(/^\/api\/requests\/([^/]+)\/quotes\/([^/]+)\/accept$/);
   if (acceptMatch && req.method === "POST") {
-    const user = getAuthUser(req);
+    const user = await getAuthUser(req);
     if (!user) return sendJson(res, 401, { error: "Please sign in to accept a quote." });
 
-    const updated = store.acceptQuote(acceptMatch[1], acceptMatch[2]);
+    const updated = await store.acceptQuote(acceptMatch[1], acceptMatch[2]);
     if (!updated) return sendJson(res, 404, { error: "Request or quote not found." });
     return sendJson(res, 200, { request: updated });
   }
 
   const deleteMatch = pathname.match(/^\/api\/requests\/([^/]+)$/);
   if (deleteMatch && req.method === "DELETE") {
-    const user = getAuthUser(req);
+    const user = await getAuthUser(req);
     if (!user) return sendJson(res, 401, { error: "Please sign in." });
-    const existing = store.getRequestById(deleteMatch[1]);
+    const existing = await store.getRequestById(deleteMatch[1]);
     if (!existing) return sendJson(res, 404, { error: "Request not found." });
     if (existing.ownerId !== user.id) {
       return sendJson(res, 403, { error: "Only the request owner can delete it." });
     }
-    store.deleteRequest(deleteMatch[1]);
+    await store.deleteRequest(deleteMatch[1]);
     return sendJson(res, 200, { ok: true });
   }
 
   if (pathname === "/api/reset" && req.method === "POST") {
-    store.resetSampleData();
+    await store.resetSampleData();
     return sendJson(res, 200, { ok: true });
   }
 
@@ -286,6 +283,5 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, () => {
-  const health = store.getHealth();
-  console.log(`Mend & Stitch server running at http://localhost:${PORT} (SQLite: ${health.file})`);
+  console.log(`Mend & Stitch server running at http://localhost:${PORT} (Supabase)`);
 });

@@ -1,0 +1,12 @@
+{
+  "name": "mend-and-stitch",
+  "version": "1.0.0",
+  "description": "Neighborhood repair and tailoring request board",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  }
+}

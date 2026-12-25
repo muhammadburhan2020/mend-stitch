@@ -1,0 +1,7 @@
+{
+  "version": 2,
+  "outputDirectory": ".",
+  "rewrites": [
+    { "source": "/((?!styles\\.css|app\\.js|uploads/|api/).*)", "destination": "/index.html" }
+  ]
+}
